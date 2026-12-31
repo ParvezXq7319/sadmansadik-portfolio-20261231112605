@@ -52,30 +52,50 @@ const observer = new IntersectionObserver((entries) => {
 
 statNumbers.forEach(el => observer.observe(el));
 
-/* ===== CONTACT FORM (FRONTEND ONLY) ===== */
+/* ===== CONTACT FORM (BACKEND CONNECTED) ===== */
 const contactForm = document.getElementById('contactForm');
 const formNote = document.getElementById('formNote');
 
-contactForm.addEventListener('submit', (e) => {
+contactForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = contactForm.querySelector('button[type="submit"]');
   const originalText = btn.textContent;
 
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const message = document.getElementById('message').value.trim();
+
   btn.textContent = 'Sending...';
   btn.disabled = true;
 
-  // Simulate send (no backend — frontend only)
-  setTimeout(() => {
-    btn.textContent = 'Message Sent!';
-    btn.classList.add('btn-primary');
-    formNote.textContent = 'Thank you! Your message has been sent (frontend demo).';
-    contactForm.reset();
+  try {
+    const res = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, message })
+    });
+    const data = await res.json();
+    if (data.success) {
+      btn.textContent = 'Message Sent!';
+      formNote.textContent = data.message;
+      formNote.style.color = 'var(--red-primary)';
+      contactForm.reset();
+    } else {
+      btn.textContent = originalText;
+      formNote.textContent = data.error || 'Failed to send message.';
+      formNote.style.color = '#c1121f';
+    }
+  } catch (err) {
+    btn.textContent = originalText;
+    formNote.textContent = 'Network error. Please try again.';
+    formNote.style.color = '#c1121f';
+  } finally {
     setTimeout(() => {
       btn.textContent = originalText;
       btn.disabled = false;
       formNote.textContent = '';
-    }, 2000);
-  }, 1200);
+    }, 3000);
+  }
 });
 
 /* ===== ACTIVE NAV LINK ON SCROLL ===== */
